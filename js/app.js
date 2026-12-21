@@ -144,6 +144,25 @@ $('#clear-filters')?.addEventListener('click', () => {
  if ($('#search')) $('#search').value = '';
  setCategory('Todos');
 });
+const mobileCategories = $('#mobile-categories');
+if (mobileCategories) {
+ const preferred = ['Difusores', 'Home Spray', 'Aura Spray', 'Velas'];
+ const available = categories.slice(1);
+ const links = [...new Set([...preferred.filter(c=>available.includes(c)), ...available])];
+ mobileCategories.innerHTML = links.map(c => `<a href="tienda.html?categoria=${encodeURIComponent(c)}#tienda">${esc(c)}</a>`).join('');
+ const mobile = matchMedia('(max-width: 560px)');
+ const section = $('#categorias');
+ const favorites = $('.featured');
+ const placeCategories = () => {
+  if (mobile.matches) {
+   section.parentElement.prepend(section);
+  } else {
+   favorites.after(section);
+  }
+ };
+ placeCategories();
+ mobile.addEventListener('change', placeCategories);
+}
 const categoryGrid = $('#cat-grid');
 if (categoryGrid) {
  categoryGrid.innerHTML = categories.slice(1).map(c => { const p = shown().find(x => x.category === c); return `<button class="cat" data-cat="${esc(c)}"><img class="skeleton" src="${esc(p.image)}" alt=""><b>${esc(c)}</b><span>Ver categoría</span></button>`; }).join('');
@@ -377,7 +396,9 @@ const wa = String(SITE.whatsapp || '56956299098').replace(/\D/g, '');
 if (wa) { const w = $('#wa'); w.href = `https://wa.me/${wa}?text=${encodeURIComponent('Hola, vengo desde la página web de Drusa y quiero consultar por productos')}`; w.hidden = false; }
 if (SITE.shipping) { $('#envio p').textContent = SITE.shipping; $('#envio').hidden = false; }
 if ($('#products')) {
- const requested = new URLSearchParams(location.search).get('categoria');
+ const params = new URLSearchParams(location.search);
+ const requested = params.get('categoria');
+ if (params.has('buscar')) $('#search').value = params.get('buscar');
  setCategory(categories.includes(requested) ? requested : 'Todos');
 }
 const track = $('#featured-track');

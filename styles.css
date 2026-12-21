@@ -512,3 +512,26 @@ img.skeleton, .placeholder .skeleton, .placeholder::after {
 #account-billing { margin-block: 1.5rem; padding-block: 1.25rem; border-block: 1px solid var(--line, #b8b1cb); }
 #account-billing h2 { margin-top: 0; }
 #account-billing form button { justify-self: start; }
+
+.mobile-catalog{display:none}
+@media(max-width:560px){
+ .home-page .cats{padding:18px 4% 0;text-align:left}
+ .home-page .cats h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .mobile-catalog{display:block}
+ .mobile-catalog-search{display:flex;gap:8px}
+ .mobile-catalog-search input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+ .mobile-catalog-search button{border:0;border-radius:10px;padding:0 13px;background:var(--accent);color:white;font-weight:700}
+ .mobile-categories{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scroll-padding-inline:2px}
+ .mobile-categories a{flex:none;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:7px 11px;color:var(--accent);font-size:14px;font-weight:700}
+ .home-page .cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+ .home-page .cat{position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:50%;border:1px solid var(--line);isolation:isolate}
+ .home-page .cat img{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;z-index:-2}
+ .home-page .cat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#31293f16,#31293f94)}
+ .home-page .cat b{color:white;text-shadow:0 1px 6px #31293f;padding:10px;font-size:clamp(20px,5.5vw,28px)}
+ .home-page .cat span{display:none}
+ .home-page .cat[data-cat="Aura Spray"]{order:-4}
+ .home-page .cat[data-cat="Home Spray"]{order:-3}
+ .home-page .cat[data-cat="Velas"]{order:-2}
+ .home-page .cat[data-cat="Difusores"]{order:-1}
+ .home-page .cat[data-cat="Complementos"]{display:none}
+}

@@ -17,7 +17,7 @@
 <script src="js/testimonios-tarjetas.js" defer></script>
 <script src="js/cookies.js" defer></script>
 </head>
-<body>
+<body class="home-page">
 <header>
  <a class="brand" href="#" aria-label="Drusa, inicio"><span class="nav-logo" aria-hidden="true">DRÛSA</span></a>
  <nav aria-label="Principal"><a href="tienda.html#tienda">Tienda</a><a href="#esencia">Quiénes somos</a></nav>
@@ -45,6 +45,14 @@
 
  <section class="cats" id="categorias">
   <h2>Explora por categoría.</h2>
+  <div class="mobile-catalog">
+   <form class="mobile-catalog-search" action="tienda.html#tienda">
+    <label class="sr-only" for="home-search">Buscar en la tienda</label>
+    <input id="home-search" name="buscar" type="search" placeholder="Buscar un producto o aroma">
+    <button type="submit">Buscar</button>
+   </form>
+   <nav id="mobile-categories" class="mobile-categories" aria-label="Categorías de productos"></nav>
+  </div>
   <div class="cat-grid" id="cat-grid"></div>
  </section>
  <section id="como-comprar" class="guide">

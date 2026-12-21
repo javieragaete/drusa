@@ -28,23 +28,38 @@
   <h1>Encuentra tu próximo aroma.</h1>
   <p>Explora los formatos, elige el aroma que acompaña tu momento y agrégalo a tu bolsa.</p>
  </section>
- <section class="cats" id="categorias">
-  <h2>Explora por categoría.</h2>
-  <div class="cat-grid" id="cat-grid"></div>
- </section>
  <section class="shop" id="tienda">
   <div class="section-heading"><h2>Todos los productos.</h2><span id="result-count"></span></div>
-  <div class="toolbar">
-   <div class="filters" role="group" aria-label="Categorías"></div>
-   <label class="search"><span class="sr-only">Buscar producto, aroma o sensación</span><input id="search" type="search" placeholder="Busca un aroma…"></label>
-  </div>
-  <div id="products" class="products" role="region" aria-label="Todos los productos">
+   <div class="shop-layout">
+    <aside class="toolbar" aria-label="Filtros de productos">
+     <h3>Filtrar por categoría</h3>
+     <div class="filters" role="group" aria-label="Categorías"></div>
+     <label class="filter-field">
+      <span>Formato</span>
+      <select id="format-filter"><option value="Todos">Todos los formatos</option></select>
+     </label>
+     <div class="filter-field price-filter">
+      <span>Rango de precio</span>
+      <div class="price-range-values"><span>Mín. <output id="price-min-value"></output></span><span>Máx. <output id="price-max-value"></output></span></div>
+      <div class="price-range" role="group" aria-label="Rango de precio">
+       <input id="price-min-filter" type="range" aria-label="Precio mínimo">
+       <input id="price-max-filter" type="range" aria-label="Precio máximo">
+      </div>
+     </div>
+     <button id="apply-price" class="clear-filters" type="button">Aplicar precio</button>
+     <label class="search"><span class="sr-only">Buscar producto, aroma o sensación</span><input id="search" type="search" placeholder="Busca un aroma…"></label>
+     <button id="clear-filters" class="clear-filters" type="button">Limpiar filtros</button>
+    </aside>
+    <div class="catalog-content">
+     <div id="products" class="products" role="region" aria-label="Todos los productos">
    <span role="status" class="sr-only">Cargando productos…</span>
    <div class="product placeholder" aria-hidden="true"><div class="skeleton"></div></div>
    <div class="product placeholder" aria-hidden="true"><div class="skeleton"></div></div>
    <div class="product placeholder" aria-hidden="true"><div class="skeleton"></div></div>
   </div>
-  <p id="empty" hidden>No encontramos ese aroma. Prueba con otra palabra, por ejemplo «cítrico» o «rosas».</p>
+     <p id="empty" hidden>No encontramos ese aroma. Prueba con otra palabra, por ejemplo «cítrico» o «rosas».</p>
+    </div>
+  </div>
  </section>
  <section class="ship" id="envio" hidden><h2>Pide desde tu casa</h2><p></p><a class="button" href="#tienda">Ver colección</a></section>
 </main>

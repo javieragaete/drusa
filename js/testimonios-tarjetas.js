@@ -45,8 +45,14 @@
   card.querySelector('strong').textContent=name;
   list.append(card);
  }
- const about=main.querySelector('#esencia');
- if(about) about.after(section); else main.append(section);
+ const categories=main.querySelector('#categorias');
+ const guide=main.querySelector('#como-comprar');
+ if(categories){
+  categories.after(section);
+  if(guide) section.after(guide);
+ }else{
+  if(guide) guide.after(section); else main.append(section);
+ }
  const [prev,next]=section.querySelectorAll('button');
  const status=section.querySelector('[aria-live]');
  let current=0;

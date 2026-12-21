@@ -382,7 +382,8 @@ if ($('#products')) {
 }
 const track = $('#featured-track');
 if (track) {
- const cards = categories.slice(1).map(c=>shown().find(p=>p.category===c)).filter(Boolean).map(p => `<a class="preview-card" href="tienda.html?categoria=${encodeURIComponent(p.category)}#tienda">
+ const featuredCategories = ['Velas', 'Difusores', 'Aura Spray'];
+ const cards = featuredCategories.map(c=>shown().find(p=>p.category===c)).filter(Boolean).map(p => `<a class="preview-card" href="tienda.html?categoria=${encodeURIComponent(p.category)}#tienda">
   <img class="skeleton" src="${esc(p.image)}" alt="${esc(p.alt)}">
   <span class="preview-category">${esc(p.category)}</span><strong>${esc(p.name)}</strong>
  </a>`).join('');

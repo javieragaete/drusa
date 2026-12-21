@@ -63,7 +63,7 @@ h1 em{color:var(--accent)}
 .featured-track{display:flex;width:max-content;animation:featured-scroll 32s linear infinite}
 .featured-track:hover,.featured-track:focus-within{animation-play-state:paused}
 .featured-group{display:flex;flex:none;gap:22px;padding-right:22px}
-.preview-card{display:flex;flex:0 0 clamp(230px,23vw,300px);flex-direction:column;gap:6px;overflow:hidden;padding:0 0 18px;border:1px solid var(--line);border-radius:18px;background:var(--panel);transition:transform .25s,box-shadow .25s}
+.preview-card{display:flex;flex:0 0 clamp(230px,23vw,300px);flex-direction:column;gap:6px;overflow:hidden;padding:0 0 18px;border:1px solid var(--line);border-radius:18px;background:#e6ebe3;transition:transform .25s,box-shadow .25s}
 .preview-card:hover{transform:translateY(-5px);box-shadow:0 14px 30px #31293F1a}
 .preview-card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--bg2)}
 .preview-category,.preview-card strong{margin-inline:18px}

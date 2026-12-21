@@ -32,4 +32,7 @@ async function main() {
   process.on('SIGTERM', stop);
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+module.exports = require('./api/index.js');
+if (require.main === module && !process.env.VERCEL) {
+  main().catch(err => { console.error(err); process.exit(1); });
+}

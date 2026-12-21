@@ -340,7 +340,11 @@ td select{width:auto;padding:7px 10px}
  .hero{grid-template-columns:1fr;gap:36px;padding:48px 6%}
  .hero-visual{max-width:500px;aspect-ratio:4/4.4;justify-self:center}
  .featured{padding:64px 0 48px}
- .featured-track{animation-duration:26s}
+ .featured-window{overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:6%}
+ .featured-track{animation:none}
+ .featured-group{padding-inline:6vw}
+ .featured-group[aria-hidden=true]{display:none}
+ .preview-card{scroll-snap-align:start}
  .shop-layout{grid-template-columns:1fr;padding:32px 6% 18px}
  .shop-layout .toolbar{position:static;width:100%;padding:16px}
  .shop-layout .filters{flex-direction:row}

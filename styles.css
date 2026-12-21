@@ -62,14 +62,14 @@ h1 em{color:var(--accent)}
 .featured-window{overflow:hidden}
 .featured-track{display:flex;width:max-content;animation:featured-scroll 32s linear infinite}
 .featured-track:hover,.featured-track:focus-within{animation-play-state:paused}
-.featured-group{display:flex;gap:22px;padding-right:22px}
+.featured-group{display:flex;flex:none;gap:22px;padding-right:22px}
 .preview-card{display:flex;flex:0 0 clamp(230px,23vw,300px);flex-direction:column;gap:6px;overflow:hidden;padding:0 0 18px;border:1px solid var(--line);border-radius:18px;background:var(--panel);transition:transform .25s,box-shadow .25s}
 .preview-card:hover{transform:translateY(-5px);box-shadow:0 14px 30px #31293F1a}
 .preview-card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--bg2)}
 .preview-category,.preview-card strong{margin-inline:18px}
 .preview-category{margin-top:8px;color:var(--muted);font-size:13px;font-weight:700}
 .preview-card strong{font:500 24px/1.2 var(--serif)}
-@keyframes featured-scroll{to{transform:translateX(-50%)}}
+@keyframes featured-scroll{to{transform:translateX(var(--featured-distance, 0px))}}
 .store-intro{padding:74px 6% 20px;text-align:center;background:linear-gradient(180deg,var(--bg2),var(--bg))}
 .store-intro h1{max-width:16em;margin:0 auto 16px}
 .store-intro>p:last-child{max-width:38em;margin:0 auto;color:var(--muted);font-size:18px}
@@ -383,7 +383,7 @@ td select{width:auto;padding:7px 10px}
  dialog.cookie-dialog{padding:20px}
  .cookie-category{padding:15px;gap:12px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.featured-window{overflow-x:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}.featured-window{overflow-x:auto}.featured-group[aria-hidden=true]{display:none}}
 
 /* Paso "Pagar" de la bolsa: pantalla de espera de Webpay (sin cobro ni pedido). */
 .payment-pending{padding-top:25px}

@@ -386,8 +386,30 @@ if (track) {
   <img class="skeleton" src="${esc(p.image)}" alt="${esc(p.alt)}">
   <span class="preview-category">${esc(p.category)}</span><strong>${esc(p.name)}</strong>
  </a>`).join('');
- track.innerHTML = `<div class="featured-group">${cards}</div>
-  <div class="featured-group" aria-hidden="true">${cards.replaceAll('<a ', '<a tabindex="-1" ')}</div>`;
+ if (cards) {
+  const group = document.createElement("div");
+  group.className = "featured-group";
+  group.innerHTML = cards;
+  track.replaceChildren(group);
+  const viewport = track.parentElement;
+  const fit = () => {
+   const width = group.getBoundingClientRect().width;
+   if (!width) return;
+   track.style.setProperty("--featured-distance", `-${width}px`);
+   const copies = Math.ceil(viewport.clientWidth / width);
+   while (track.children.length > copies + 1) track.lastElementChild.remove();
+   while (track.children.length < copies + 1) {
+    const copy = group.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    for (const link of copy.querySelectorAll("a")) link.tabIndex = -1;
+    track.append(copy);
+   }
+  };
+  fit();
+  const observer = new ResizeObserver(fit);
+  observer.observe(viewport);
+  observer.observe(group);
+ }
 }
 renderCart();
 if (new URLSearchParams(location.search).get('abrir') === 'bolsa') $('#open-cart')?.click();

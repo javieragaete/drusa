@@ -144,13 +144,6 @@ $('#clear-filters')?.addEventListener('click', () => {
  if ($('#search')) $('#search').value = '';
  setCategory('Todos');
 });
-const mobileCategories = $('#mobile-categories');
-if (mobileCategories) {
- const preferred = ['Difusores', 'Home Spray', 'Aura Spray', 'Velas'];
- const available = categories.slice(1);
- const links = [...new Set([...preferred.filter(c=>available.includes(c)), ...available])];
- mobileCategories.innerHTML = links.map(c => `<a href="tienda.html?categoria=${encodeURIComponent(c)}#tienda">${esc(c)}</a>`).join('');
-}
 const categoryGrid = $('#cat-grid');
 if (categoryGrid) {
  categoryGrid.innerHTML = categories.slice(1).map(c => { const p = shown().find(x => x.category === c); return `<button class="cat" data-cat="${esc(c)}"><img class="skeleton" src="${esc(p.image)}" alt=""><b>${esc(c)}</b><span>Ver categoría</span></button>`; }).join('');

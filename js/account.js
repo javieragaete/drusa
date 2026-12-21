@@ -105,21 +105,18 @@
   const email = $('#login-email').value.trim(), password = $('#login-password').value;
   if (!EMAIL_RE.test(email) || !password) return message('Ingresa tu correo y tu contraseña.');
   run(form, async () => {
-   if ($('#login-admin').checked) {
-    const result = await request('/api/admin/login', { method: 'POST', body: { email, password } });
-    if (result.status !== 200) return message(errorText(result));
+   const result = await request('/api/account/login', { method: 'POST', body: { email, password } });
+   if (result.status !== 200) return message(errorText(result));
+   if (result.data.role === 'admin') {
     const { token, expiresAt } = result.data;
     try { sessionStorage.setItem(ADMIN_KEY, JSON.stringify({ token, expiresAt })); }
     catch { return message('Habilita el almacenamiento de sesión para abrir el panel.'); }
-    const admin = await request('/api/admin/me', { token });
-    if (admin.status !== 200) return message(errorText(admin));
-    session = { role: 'admin', name: '', email: admin.data.admin.email, token };
+    session = { role: 'admin', name: '', email: result.data.email, token };
     form.reset();
     render();
     return message('');
    }
-   const result = await request('/api/users/login', { method: 'POST', body: { email, password } });
-   if (result.status === 200) start(form, result.data); else message(errorText(result));
+   start(form, result.data);
   });
  });
 

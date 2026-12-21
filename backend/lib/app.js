@@ -75,6 +75,30 @@ function createApp(config, existingPool) {
     });
   });
 
+  async function authenticateAdmin(body) {
+    const { email, password } = body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || email.length > 150 || password.length > 200) {
+      throw new HttpError(400, 'VALIDATION_ERROR', 'Correo y contraseña son obligatorios.');
+    }
+    const { rows } = await db.query('SELECT id_admin, correo, contrasena_hash FROM Administrador WHERE correo = $1', [email.trim().toLowerCase()]);
+    const admin = rows[0];
+    const matches = verifyPassword(password, admin ? admin.contrasena_hash : DUMMY_HASH);
+    return admin && matches ? admin : null;
+  }
+
+  function adminSession(admin) {
+    const exp = Date.now() + TOKEN_TTL_MS;
+    return { token: signToken({ sub: admin.id_admin, exp }, config.authSecret), expiresAt: new Date(exp).toISOString() };
+  }
+
+  route('POST', '/api/account/login', async ({ req, res }) => {
+    if (!allowLogin(clientIp(req))) throw new HttpError(429, 'RATE_LIMITED', 'Demasiados intentos. Intenta más tarde.');
+    const body = await readJson(req);
+    const admin = await authenticateAdmin(body);
+    if (admin) return sendJson(res, 200, { role: 'admin', email: admin.correo, ...adminSession(admin) });
+    sendJson(res, 200, { role: 'user', ...userSession(await users.authenticateUser(db, body)) });
+  });
+
   // ---- Cuentas de clientes ----
   route('POST', '/api/users/register', async ({ req, res }) => {
     if (!allowLogin(clientIp(req))) throw new HttpError(429, 'RATE_LIMITED', 'Demasiados intentos. Intenta más tarde.');
@@ -107,15 +131,9 @@ function createApp(config, existingPool) {
   });
   route('POST', '/api/admin/login', async ({ req, res }) => {
     if (!allowLogin(clientIp(req))) throw new HttpError(429, 'RATE_LIMITED', 'Demasiados intentos. Intenta más tarde.');
-    const { email, password } = await readJson(req);
-    if (typeof email !== 'string' || typeof password !== 'string' || email.length > 150 || password.length > 200) {
-      throw new HttpError(400, 'VALIDATION_ERROR', 'Correo y contraseña son obligatorios.');
-    }
-    const admin = (await db.query('SELECT id_admin, contrasena_hash FROM Administrador WHERE correo = $1', [email.trim().toLowerCase()])).rows[0];
-    const ok = verifyPassword(password, admin ? admin.contrasena_hash : DUMMY_HASH);
-    if (!admin || !ok) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos.');
-    const exp = Date.now() + TOKEN_TTL_MS;
-    sendJson(res, 200, { token: signToken({ sub: admin.id_admin, exp }, config.authSecret), expiresAt: new Date(exp).toISOString() });
+    const admin = await authenticateAdmin(await readJson(req));
+    if (!admin) throw new HttpError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos.');
+    sendJson(res, 200, adminSession(admin));
   });
 
   route('GET', '/api/admin/orders', async ({ req, res, query }) => {

@@ -512,5 +512,3 @@ img.skeleton, .placeholder .skeleton, .placeholder::after {
 #account-billing { margin-block: 1.5rem; padding-block: 1.25rem; border-block: 1px solid var(--line, #b8b1cb); }
 #account-billing h2 { margin-top: 0; }
 #account-billing form button { justify-self: start; }
-
-#login-admin { width: auto; margin: 0 .4rem 0 0; }

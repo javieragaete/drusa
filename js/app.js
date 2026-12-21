@@ -150,18 +150,6 @@ if (mobileCategories) {
  const available = categories.slice(1);
  const links = [...new Set([...preferred.filter(c=>available.includes(c)), ...available])];
  mobileCategories.innerHTML = links.map(c => `<a href="tienda.html?categoria=${encodeURIComponent(c)}#tienda">${esc(c)}</a>`).join('');
- const mobile = matchMedia('(max-width: 560px)');
- const section = $('#categorias');
- const favorites = $('.featured');
- const placeCategories = () => {
-  if (mobile.matches) {
-   section.parentElement.prepend(section);
-  } else {
-   favorites.after(section);
-  }
- };
- placeCategories();
- mobile.addEventListener('change', placeCategories);
 }
 const categoryGrid = $('#cat-grid');
 if (categoryGrid) {

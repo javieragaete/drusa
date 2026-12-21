@@ -169,7 +169,7 @@ if (detail) {
   if(e.target===detail && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) detail.close();
  });
 }
-function save() { try { localStorage.setItem('drusa-cart-v2', JSON.stringify(cart)); } catch {} renderCart(); $('#order-summary').hidden = true; }
+function save() { try { localStorage.setItem('drusa-cart-v2', JSON.stringify(cart)); } catch {} renderCart(); }
 function variantLabel(p,i) {
  return [p.aromas.length>1 ? i.aroma : '',p.sizes[i.size].label].filter(Boolean).join(' · ');
 }
@@ -177,8 +177,24 @@ function renderCart() {
  const count = cart.reduce((n,i) => n + i.qty, 0);
  $('#cart-count').textContent = count; $('#cart-count').hidden = count === 0;
  $('#checkout').disabled = cart.length === 0;
- $('#cart-items').innerHTML = cart.length ? cart.map((i,n) => { const p = find(i.id); return `<article class="cart-item"><img src="${photo(p,p.aromas.find(a=>a.name===i.aroma),i.size)}" alt=""><div><h3>${esc(p.name)}</h3><p>${esc(variantLabel(p,i))}</p><strong>${money(line(i))}</strong><div class="quantity"><button data-index="${n}" data-action="minus" aria-label="Disminuir cantidad de ${esc(p.name)}, ${esc(i.aroma)}">−</button><span>${i.qty}</span><button data-index="${n}" data-action="plus" aria-label="Aumentar cantidad de ${esc(p.name)}, ${esc(i.aroma)}">+</button><button data-index="${n}" data-action="remove">Quitar</button></div></div></article>`; }).join('')
-  : '<p class="empty-cart">Tu bolsa está vacía. Encuentra tu próximo aroma en la colección.</p>';
+ const rows=cart.map((i,n)=>{
+  const p=find(i.id);
+  const src=photo(p,p.aromas.find(a=>a.name===i.aroma),i.size);
+  return `<article class="bag-row"><img src="${esc(src)}" alt="">
+   <div><h3>${esc(p.name)}</h3><small>${esc(variantLabel(p,i))} · ${money(p.sizes[i.size].price)} c/u</small>
+    <div class="bag-controls"><div><button data-action="minus" data-index="${n}" aria-label="Restar una unidad de ${esc(p.name)}" ${i.qty===1?'disabled':''}>−</button>
+    <b>${i.qty}</b><button data-action="plus" data-index="${n}" aria-label="Sumar una unidad de ${esc(p.name)}" ${i.qty===99?'disabled':''}>+</button></div>
+    <button data-action="remove" data-index="${n}">Quitar</button></div>
+   </div><strong>${money(line(i))}</strong></article>`;
+ });
+ $('#cart-items').innerHTML=rows.join('')||'<h3>Tu bolsa está vacía</h3><a class="button" href="tienda.html#tienda">Explorar la colección</a>';
+ $('#mini-bag').innerHTML=cart.map(i=>{
+  const p=find(i.id);
+  return `<div><img src="${esc(photo(p,p.aromas.find(a=>a.name===i.aroma),i.size))}" alt=""><span>${i.qty} × ${esc(p.name)}<small>${esc(variantLabel(p,i))}</small></span><b>${money(line(i))}</b></div>`;
+ }).join('');
+ $('#bag-units').textContent=`Productos (${count})`;
+ $('.bag-totals').hidden=!cart.length;
+
  $('#subtotal').textContent = money(cart.reduce((s,i) => s + line(i), 0));
 }
 $('#cart-items').addEventListener('click', e => {
@@ -188,23 +204,46 @@ $('#cart-items').addEventListener('click', e => {
  else { cart[n].qty = Math.min(99, cart[n].qty + (a === 'plus' ? 1 : -1)); if (cart[n].qty <= 0) cart.splice(n,1); }
  save(); $('#order-done').hidden = true;
 });
-$('#open-cart').addEventListener('click', () => $('#cart').showModal());
-$('#close-cart').addEventListener('click', () => $('#cart').close());
-$('#checkout').addEventListener('click', () => {
- if (!cart.length) return;
- $('#order-done').hidden = true; $('#order-summary').hidden = false;
- $('#order-text').textContent = cart.map(i => { const p = find(i.id); return `${i.qty} × ${p.name}\n${variantLabel(p,i)}\n${money(line(i))}`; }).join('\n\n') + '\n\nSubtotal: ' + money(cart.reduce((s,i) => s + line(i), 0)) + '\nNo incluye despacho.';
-});
+let currentStep=0;
+function bagStep(step){
+ currentStep=step;
+ const titles=['Mi bolsa','Datos y envío','Confirma tu pedido','Pedido de prueba guardado'];
+ $('#cart-title').textContent=titles[step];
+ $('#bag-note').textContent=step===2?'Webpay aún no está disponible. Esta prueba no realiza cobros ni envía pedidos.':'';
+ ['#cart-items','#delivery','#review-bag','#order-done'].forEach((id,n)=>$(id).hidden=n!==step);
+ ['#checkout','#review-next','#send-order'].forEach((id,n)=>$(id).hidden=n!==step);
+ $('#mini-bag').hidden=step===0;
+ $('#bag-back').hidden=step===0||step===3;
+ $('#bag-back').textContent=step===1?'← Volver a mi bolsa':'← Editar envío';
+ document.querySelectorAll('.progress-bag li').forEach((el,n)=>el.setAttribute('aria-current',n===Math.min(step,2)?'step':'false'));
+ $('#cart').scrollTop=0;
+ $('#cart-title').focus({preventScroll:true});
+}
+$('#open-cart').addEventListener('click',()=>{ $('#cart').showModal();bagStep(0) });
+$('#close-cart').addEventListener('click',()=>$('#cart').close());
+$('#checkout').onclick=()=>bagStep(1);
+$('#bag-back').onclick=()=>bagStep(currentStep-1);
+$('#delivery').onsubmit=e=>{
+ e.preventDefault();
+ const b=Blue.capture();
+ if(!b)return;
+ $('#review-bag').innerHTML=`<h3>Datos de contacto</h3><p>${esc($('#cust-name').value)}<br>${esc($('#cust-contact').value)}<br>${esc(b.phone)}</p>
+ <h3>Blue Express · ${esc(b.mode)}</h3><p>${esc(b.destination)}<br>${esc(b.city)}, ${esc(b.region)}</p>`;
+ bagStep(2);
+};
+
 $('#send-order').addEventListener('click', () => {
+ const blue=Blue.capture();
+ if(!blue || !cart.length)return;
  const name = $('#cust-name').value.trim(), contact = $('#cust-contact').value.trim();
  if (!name || !contact) { toast('Completa tu nombre y un contacto'); return; }
  const id = 'D-' + Date.now().toString(36).toUpperCase();
- const order = {id, date:new Date().toISOString(), name, contact, status:'Pendiente', total:cart.reduce((s,i) => s + line(i), 0),
+ const order = {id, blue, date:new Date().toISOString(), name, contact, status:'Pendiente', total:cart.reduce((s,i) => s + line(i), 0),
   items:cart.map(i => { const p = find(i.id); return {name:p.name, aroma:i.aroma, size:p.sizes[i.size].label, qty:i.qty, unit:p.sizes[i.size].price}; })};
  try { const all = JSON.parse(localStorage.getItem('drusa-orders-v1') || '[]'); all.unshift(order); localStorage.setItem('drusa-orders-v1', JSON.stringify(all)); }
- catch { toast('No pudimos guardar el pedido en este navegador'); return; }
- cart = []; save();
- $('#order-done').textContent = `Pedido ${id} registrado. Te contactaremos para confirmar disponibilidad y despacho.`; $('#order-done').hidden = false;
+ catch { $('#bag-note').textContent='No pudimos guardar el pedido en este navegador.'; return; }
+ $('#delivery').reset(); $('#point-map').hidden=true; $('#place-label').textContent='Calle, número y departamento'; cart = []; save();
+ $('#order-done').textContent = `Pedido de prueba ${id} guardado en este navegador. No se ha enviado a DRÛSA.`; bagStep(3);
 });
 
 const header = $('header');

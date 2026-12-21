@@ -433,3 +433,34 @@ img.skeleton, .placeholder .skeleton, .placeholder::after {
 @media (prefers-reduced-motion:reduce) {
  img.skeleton, .placeholder .skeleton, .placeholder::after { animation:none }
 }
+
+.guide{width:min(1120px,88%);margin:0 auto 84px}
+.buy-steps{margin-bottom:68px;padding:36px 24px 40px;background:#ffffffb8;border:1px solid #e4dfed;border-radius:24px;text-align:center;font-family:var(--sans)}
+.buy-steps h2{font:700 28px/1.25 var(--sans);letter-spacing:-.6px;margin:0 0 28px}
+.buy-steps ol{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;counter-reset:steps;padding:0;margin:0}
+.buy-steps li{position:relative;counter-increment:steps;padding:0 16px}
+.buy-steps li:before{content:counter(steps);display:grid;place-items:center;width:36px;height:36px;background:var(--accent);color:white;border-radius:50%;margin:0 auto 14px;font-weight:700}
+.buy-steps li:not(:last-child):after{content:"";position:absolute;top:18px;left:calc(50% + 30px);width:calc(100% - 60px);height:1px;background:#d6cde6}
+.buy-steps h3{font:700 17px/1.4 var(--sans);margin:0 0 6px}
+.buy-steps p{font:400 15px/1.55 var(--sans);margin:0 auto;max-width:32ch}
+@media(max-width:850px){
+ .buy-steps{text-align:left;padding:24px 18px;margin-bottom:40px}
+ .buy-steps h2{font-size:24px;margin-bottom:22px}
+ .buy-steps ol{grid-template-columns:1fr;gap:22px}
+ .buy-steps li{padding:0 0 0 46px}
+ .buy-steps li:before{position:absolute;left:0;width:32px;height:32px}
+ .buy-steps li:not(:last-child):after{left:16px;top:40px;width:1px;height:calc(100% - 26px)}
+ .buy-steps p{max-width:none}
+}
+.guide a{text-decoration:underline;text-underline-offset:3px}
+#delivery{scroll-margin-top:12px}
+#delivery fieldset,.bx-summary{border:1px solid #d9d4e6;border-radius:16px;padding:16px;margin:16px 0;background:#faf9ff;overflow-wrap:anywhere}
+#delivery legend{font-weight:700;color:var(--accent)}
+#delivery fieldset label{display:block;cursor:pointer;padding:8px}
+#delivery input[type=radio]{accent-color:var(--accent)}
+#delivery .field input{width:100%;font-size:16px;padding:10px 12px;background:white;color:inherit;border:1px solid var(--line);border-radius:10px}
+#point-map,#my-shipments a{text-decoration:underline;color:var(--accent)}
+#my-shipments small,#my-shipments p,.bx-summary{font-size:14px;color:var(--muted)}
+#my-shipments h2{margin:22px 0 6px}
+#my-shipments p{margin:10px 0}
+#delivery .button{margin-bottom:12px}

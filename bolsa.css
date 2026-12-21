@@ -1,0 +1,62 @@
+html:has(#cart[open]){overflow:hidden}
+#cart{inset:0;margin:0;width:100%;height:100dvh;max-height:none;max-width:none;padding:0;background:linear-gradient(120deg,#f4f3fa,#fbf9fc);color:var(--ink);font:16px/1.5 var(--sans);overflow:auto;border-radius:0}
+#cart [hidden]{display:none!important}
+#cart button:not(.button){background:none;color:var(--accent);font:600 14px var(--sans);border:none;padding:8px 0}
+#cart button:disabled{opacity:.4}
+.bag-top,.bag-totals p,.bag-controls,.bag-controls div,.progress-bag,.progress-bag li{display:flex;align-items:center}
+.bag-top,.bag-totals p{justify-content:space-between}
+.bag-top{padding:20px 6%;background:white;border-bottom:1px solid #e7e2ec}
+.bag-wrap{max-width:1140px;width:90%;margin:44px auto 80px}
+.progress-bag{counter-reset:num;padding:0;gap:18px;margin:0 0 24px}
+.progress-bag li{gap:9px;color:#706b7e;font-size:14px;counter-increment:num}
+.progress-bag li:before{content:counter(num);background:#e7e4ef;border-radius:50%;width:28px;height:28px;display:grid;place-items:center}
+.progress-bag li:not(:last-child):after{content:'';background:#cdc6df;width:50px;height:1px;margin-left:9px}
+.progress-bag [aria-current=step]{color:var(--accent);font-weight:700}
+.progress-bag [aria-current=step]:before{color:white;background:var(--accent)}
+#cart-title{font:500 clamp(34px,4vw,48px)/1.2 var(--serif);margin:0 0 24px;outline:none}
+.bag-layout{display:grid;grid-template-columns:1.7fr 1fr;align-items:start;gap:28px}
+.bag-content,.bag-totals{min-width:0;background:white;border:1px solid #e6e1ed;border-radius:20px;padding:28px;overflow-wrap:anywhere}
+#cart h3{font:700 18px/1.35 var(--sans);margin:0 0 6px}
+#cart small{display:block;color:var(--muted);font-size:14px}
+.bag-row{display:grid;grid-template-columns:116px 1fr auto;align-items:start;gap:22px}
+.bag-row+.bag-row{margin-top:24px;border-top:1px solid #eae6ef;padding-top:24px}
+.bag-row img,#mini-bag img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}
+.bag-controls{gap:20px;margin-top:14px}
+.bag-controls div{border-radius:24px;border:1px solid #dad4e4;gap:6px;font-size:14px}
+#cart .bag-controls div button{width:38px;font-size:18px}
+#cart [data-action=remove]{text-decoration:underline;text-underline-offset:4px;font-weight:400}
+.bag-totals p{margin:16px 0;gap:8px;font-size:15px}
+.bag-total{border-top:1px solid #e1dcea;padding-top:18px}
+.bag-totals .button{margin-top:22px;width:100%}
+#bag-back{display:block;margin:8px auto}
+#bag-note:not(:empty){margin-top:12px}
+#mini-bag>div{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;font-size:14px;margin-top:16px}
+#mini-bag{padding-bottom:18px;border-bottom:1px solid #eee}
+#cart #delivery{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#cart #delivery>*{min-width:0;margin:0}
+#cart #delivery :is(fieldset,.field:first-of-type,.field:last-of-type,a){grid-column:1/-1}
+#cart #delivery fieldset{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;background:none;border:0}
+#delivery legend{margin-bottom:14px}
+#cart #delivery fieldset label{display:flex;align-items:center;gap:8px;border:1px solid #ddd8e6;border-radius:14px;font-size:14px;padding:16px 10px}
+#delivery fieldset label:has(:checked){background:#f2eff9;border-color:var(--accent)!important}
+#delivery svg{width:22px;flex:none;stroke:currentColor;stroke-width:1.6;fill:none}
+#review-bag p{color:var(--muted);margin-bottom:24px}
+@media(max-width:900px){
+.bag-layout{grid-template-columns:1fr;gap:16px}
+.bag-wrap{margin:26px auto 50px;max-width:660px}
+}
+@media(max-width:570px){
+.bag-content,.bag-totals{padding:16px}
+.bag-row{grid-template-columns:74px 1fr;gap:12px}
+.bag-row img{grid-row:span 2}
+.bag-row strong{grid-column:2;font-size:15px}
+#cart h3{font-size:16px}
+.bag-controls{gap:12px;flex-wrap:wrap;margin-top:8px}
+.progress-bag{justify-content:space-between;gap:0}
+.progress-bag li{font-size:12px;gap:4px}
+.progress-bag li:before{width:22px;height:22px}
+.progress-bag li:not(:last-child):after{display:none}
+#cart #delivery,#cart #delivery fieldset{grid-template-columns:1fr}
+#cart .nav-logo{font-size:24px}
+#cart .bag-controls div button{width:32px}
+}

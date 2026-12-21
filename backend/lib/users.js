@@ -58,4 +58,25 @@ async function getUser(db, id) {
   return row ? publicUser(row) : null;
 }
 
-module.exports = { registerUser, authenticateUser, getUser };
+async function getBilling(db, id) {
+  const { rows } = await db.query('SELECT facturacion FROM Usuario WHERE id_usuario = $1', [id]);
+  if (!rows.length) throw new HttpError(401, 'UNAUTHORIZED', 'Sesión no válida o expirada.');
+  return rows[0].facturacion;
+}
+
+async function saveBilling(db, id, body) {
+  const billing = {};
+  for (const [key, max] of Object.entries({ name: 150, rut: 12, address: 200, commune: 100, activity: 150 })) {
+    const value = clean(body?.[key]);
+    if (!value || value.length > max) throw new HttpError(400, 'VALIDATION_ERROR', 'Completa los datos de facturación.');
+    billing[key] = value;
+  }
+  const rut = billing.rut.replace(/\./g, '').toUpperCase();
+  if (!/^\d{7,8}-[0-9K]$/.test(rut)) throw new HttpError(400, 'VALIDATION_ERROR', 'Ingresa el RUT con guion y dígito verificador.');
+  billing.rut = rut;
+  const { rows } = await db.query('UPDATE Usuario SET facturacion = $2 WHERE id_usuario = $1 RETURNING facturacion', [id, billing]);
+  if (!rows.length) throw new HttpError(401, 'UNAUTHORIZED', 'Sesión no válida o expirada.');
+  return rows[0].facturacion;
+}
+
+module.exports = { getBilling, saveBilling, registerUser, authenticateUser, getUser };

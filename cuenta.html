@@ -37,6 +37,7 @@
      <label class="field">Correo electrónico<input id="login-email" type="email" autocomplete="email" required></label>
      <label class="field">Contraseña<input id="login-password" type="password" autocomplete="current-password" maxlength="128" required></label>
      <button class="button" type="submit">Ingresar</button>
+     <label><input type="checkbox" id="login-admin"> Ingresar como administrador</label>
      <a class="account-recovery-link" href="#footer-contact-info">Restablecer la contraseña</a>
     </form>
    </div>
@@ -59,6 +60,20 @@
     <div><dt>Nombre</dt><dd id="profile-name-detail"></dd></div>
     <div><dt>Correo</dt><dd id="profile-email"></dd></div>
    </dl>
+   <a id="account-admin" class="button" href="admin.html" hidden>Abrir panel de administración</a>
+   <section id="account-billing" hidden aria-labelledby="billing-title">
+    <h2 id="billing-title">Facturación</h2>
+    <p>Guarda los datos de tu empresa para futuras solicitudes de factura.</p>
+    <form id="billing-form" class="account-form">
+     <label for="billing-name">Razón social</label><input id="billing-name" name="name" maxlength="150" required>
+     <label for="billing-rut">RUT de la empresa</label><input id="billing-rut" name="rut" maxlength="12" placeholder="12345678-9" required>
+     <label for="billing-activity">Giro</label><input id="billing-activity" name="activity" maxlength="150" required>
+     <label for="billing-address">Dirección de facturación</label><input id="billing-address" name="address" maxlength="200" autocomplete="street-address" required>
+     <label for="billing-commune">Comuna</label><input id="billing-commune" name="commune" maxlength="100" required>
+     <button class="button" type="submit" disabled>Guardar datos</button>
+     <p id="billing-message" role="status"></p>
+    </form>
+   </section>
    <a class="button" href="tienda.html#tienda">Explorar la tienda</a>
   </section>
  </section>

@@ -90,7 +90,21 @@ function createApp(config, existingPool) {
     sendJson(res, 200, { user });
   });
 
+  route('GET', '/api/users/billing', async ({ req, res }) => {
+    sendJson(res, 200, { billing: await users.getBilling(db, requireUser(req).sub) });
+  });
+  route('PATCH', '/api/users/billing', async ({ req, res }) => {
+    const id = requireUser(req).sub;
+    sendJson(res, 200, { billing: await users.saveBilling(db, id, await readJson(req)) });
+  });
+
   // ---- Administración ----
+  route('GET', '/api/admin/me', async ({ req, res }) => {
+    const { sub } = requireAdmin(req);
+    const { rows } = await db.query('SELECT correo AS email FROM Administrador WHERE id_admin = $1', [sub]);
+    if (!rows.length) throw new HttpError(401, 'UNAUTHORIZED', 'Sesión no válida o expirada.');
+    sendJson(res, 200, { admin: rows[0] });
+  });
   route('POST', '/api/admin/login', async ({ req, res }) => {
     if (!allowLogin(clientIp(req))) throw new HttpError(429, 'RATE_LIMITED', 'Demasiados intentos. Intenta más tarde.');
     const { email, password } = await readJson(req);

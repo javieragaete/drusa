@@ -502,3 +502,11 @@ img.skeleton, .placeholder .skeleton, .placeholder::after {
  .wa:not([hidden]){padding:13px;right:14px;bottom:16px}
  .wa span{display:none}
 }
+
+#account-admin { margin-block: 1rem; }
+#account-admin[hidden] { display: none; }
+#account-billing { margin-block: 1.5rem; padding-block: 1.25rem; border-block: 1px solid var(--line, #b8b1cb); }
+#account-billing h2 { margin-top: 0; }
+#account-billing form button { justify-self: start; }
+
+#login-admin { width: auto; margin: 0 .4rem 0 0; }

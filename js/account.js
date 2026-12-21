@@ -4,6 +4,7 @@
  const $ = s => document.querySelector(s);
  if (!$('#login-form')) return;
 
+ const ADMIN_KEY = 'drusa-admin-session';
  const KEY = 'drusa-session-v1';
  // Vacío = mismo origen (en Vercel, /api/* se reenvía al backend desde vercel.json).
  const API = String(window.DRUSA_API_BASE || '').replace(/\/$/, '');
@@ -24,6 +25,7 @@
   session = next;
   try { next ? localStorage.setItem(KEY, JSON.stringify(next)) : localStorage.removeItem(KEY); } catch { /* la sesión dura mientras la página siga abierta */ }
   render();
+  if (next?.role === 'user') loadBilling();
  }
 
  function message(text, isError = true) {
@@ -45,10 +47,15 @@
  function render() {
   $('#account-auth').hidden = Boolean(session);
   $('#account-profile').hidden = !session;
+  $('#account-admin').hidden = session?.role !== 'admin';
+  $('#account-billing').hidden = session?.role !== 'user';
+  $('#billing-form').reset();
+  $('#billing-form button').disabled = true;
+  $('#billing-message').textContent = '';
   if (session) {
    // textContent: los datos del servidor nunca se insertan como HTML.
-   $('#profile-name').textContent = session.name.split(/\s+/)[0] || 'cliente';
-   $('#profile-name-detail').textContent = session.name;
+   $('#profile-name').textContent = session.name.split(/\s+/)[0] || 'administrador';
+   $('#profile-name-detail').textContent = session.name || 'Administración';
    $('#profile-email').textContent = session.email;
   }
  }
@@ -98,6 +105,19 @@
   const email = $('#login-email').value.trim(), password = $('#login-password').value;
   if (!EMAIL_RE.test(email) || !password) return message('Ingresa tu correo y tu contraseña.');
   run(form, async () => {
+   if ($('#login-admin').checked) {
+    const result = await request('/api/admin/login', { method: 'POST', body: { email, password } });
+    if (result.status !== 200) return message(errorText(result));
+    const { token, expiresAt } = result.data;
+    try { sessionStorage.setItem(ADMIN_KEY, JSON.stringify({ token, expiresAt })); }
+    catch { return message('Habilita el almacenamiento de sesión para abrir el panel.'); }
+    const admin = await request('/api/admin/me', { token });
+    if (admin.status !== 200) return message(errorText(admin));
+    session = { role: 'admin', name: '', email: admin.data.admin.email, token };
+    form.reset();
+    render();
+    return message('');
+   }
    const result = await request('/api/users/login', { method: 'POST', body: { email, password } });
    if (result.status === 200) start(form, result.data); else message(errorText(result));
   });
@@ -117,10 +137,55 @@
   });
  });
 
- $('#logout').addEventListener('click', () => { setSession(null); showView('login'); });
+ $('#logout').addEventListener('click', () => { try { sessionStorage.removeItem(ADMIN_KEY); } catch {} setSession(null); showView('login'); });
  document.querySelectorAll('[data-account-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.accountView)));
 
+ const billingForm = $('#billing-form');
+ const billingButton = billingForm.querySelector('button');
+ async function loadBilling() {
+  const current = session;
+  billingButton.disabled = true;
+  const result = await request('/api/users/billing', { token: current.token });
+  if (session !== current) return;
+  if (result.status === 401) return setSession(null);
+  if (result.status !== 200) {
+   $('#billing-message').textContent = 'No pudimos cargar tus datos. Recarga la página para reintentar.';
+   return;
+  }
+  for (const [key, value] of Object.entries(result.data.billing || {})) {
+   const field = billingForm.elements.namedItem(key);
+   if (field instanceof HTMLInputElement) field.value = value;
+  }
+  billingButton.disabled = false;
+ }
+ billingForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const current = session;
+  if (current?.role !== 'user' || billingButton.disabled) return;
+  billingButton.disabled = true;
+  const result = await request('/api/users/billing', {
+   method: 'PATCH', token: current.token, body: Object.fromEntries(new FormData(billingForm)),
+  });
+  if (session !== current) return;
+  if (result.status === 401) return setSession(null);
+  billingButton.disabled = false;
+  $('#billing-message').textContent = result.status === 200 ? 'Datos guardados.' : errorText(result);
+ });
+
+ async function restore() {
+  const previous = session;
+  let admin;
+  try { admin = JSON.parse(sessionStorage.getItem(ADMIN_KEY) || 'null'); } catch {}
+  if (admin && Date.parse(admin.expiresAt) > Date.now()) {
+   const result = await request('/api/admin/me', { token: admin.token });
+   if (session !== previous || !sessionStorage.getItem(ADMIN_KEY)) return;
+   if (result.status === 200) {
+    session = { role: 'admin', name: '', email: result.data.admin.email, token: admin.token };
+    return render();
+   }
+  }
+  if (session?.role === 'user') loadBilling();
+ }
  render();
- // Si la sesión guardada ya no vale en el servidor se descarta (sin conexión, se conserva).
- if (session) request('/api/users/me', { token: session.token }).then(result => { if (result.status === 401) setSession(null); });
+ restore();
 })();

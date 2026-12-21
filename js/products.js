@@ -1226,8 +1226,3 @@ const PRODUCTS = [
     "source": "https://www.drusa.cl/productos/stress-off-roll-on-ch4c8/"
   }
 ];
-// Cambios hechos desde admin.html (se guardan en este navegador). Con backend real, esto vendría de la API.
-try {
- const o = JSON.parse(localStorage.getItem('drusa-catalog-v2') || 'null');
- if (Array.isArray(o) && o.length && o.every(p => p && p.id && p.name && Array.isArray(p.aromas) && p.aromas.length && Array.isArray(p.sizes) && p.sizes.length)) PRODUCTS.splice(0, PRODUCTS.length, ...o);
-} catch { /* se usa el catálogo base */ }

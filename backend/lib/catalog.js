@@ -72,7 +72,7 @@ async function listProducts(db, { category } = {}) {
 // ---- Administración ----
 async function adminListProducts(db) {
   const { rows } = await db.query(`
-    SELECT p.slug, p.nombre, p.activo AS p_activo, c.nombre AS categoria,
+    SELECT p.slug, p.nombre, p.url_imagen, p.activo AS p_activo, c.nombre AS categoria,
            v.id_variante, v.aroma, v.formato, v.precio, v.stock_actual, v.stock_critico, v.activo AS v_activo
     FROM Producto p JOIN Categoria c ON c.id_categoria = p.id_categoria
     JOIN Variante v ON v.id_producto = p.id_producto
@@ -80,7 +80,7 @@ async function adminListProducts(db) {
     ORDER BY p.id_producto, v.id_variante`);
   const map = new Map();
   for (const r of rows) {
-    if (!map.has(r.slug)) map.set(r.slug, { id: r.slug, name: r.nombre, category: r.categoria, active: r.p_activo, variants: [] });
+    if (!map.has(r.slug)) map.set(r.slug, { id: r.slug, name: r.nombre, category: r.categoria, image: r.url_imagen, active: r.p_activo, variants: [] });
     map.get(r.slug).variants.push({
       id: r.id_variante, aroma: r.aroma, size: r.formato, priceCLP: r.precio, stock: r.stock_actual,
       criticalStock: r.stock_critico, lowStock: r.stock_actual <= r.stock_critico, active: r.v_activo,
@@ -126,4 +126,35 @@ async function updateVariant(db, id, body) {
   return (await adminListProducts(db)).flatMap(p => p.variants).find(v => v.id === id);
 }
 
-module.exports = { readFrontendCatalog, seedCatalog, listProducts, adminListProducts, lowStock, updateVariant, INT_MAX };
+
+async function createProduct(db, body) {
+  const {name, category, description, image, aroma, size, stock, priceCLP} = body || {};
+  const valid = (s,n) => typeof s==='string' && s.trim() && s.length<=n;
+  if (!valid(name,100) || !valid(category,100) || !valid(aroma,100) || !valid(size,50) ||
+      typeof description!=='string' || description.length>800 || !valid(image,255) ||
+      !image.startsWith('https://') || !URL.canParse(image) ||
+      !Number.isInteger(stock) || stock<0 || stock>1000000 ||
+      !Number.isInteger(priceCLP) || priceCLP<1 || priceCLP>10000000)
+    throw new HttpError(400,'VALIDATION_ERROR','Revisa los datos y la dirección de la foto.');
+  return tx(db, async c=>{
+    const cat=await c.query('SELECT id_categoria FROM Categoria WHERE nombre=$1 LIMIT 1',[category]);
+    if (!cat.rowCount) throw new HttpError(400,'VALIDATION_ERROR','Categoría inválida.');
+    const id=require('node:crypto').randomUUID();
+    const result=await c.query(
+      'INSERT INTO Producto (slug,id_categoria,nombre,descripcion,url_imagen) VALUES ($1,$2,$3,$4,$5) RETURNING id_producto',
+      [id,cat.rows[0].id_categoria,name.trim(),description,image]);
+    await c.query('INSERT INTO Variante (id_producto,aroma,formato,precio,stock_actual) VALUES ($1,$2,$3,$4,$5)',
+      [result.rows[0].id_producto,aroma.trim(),size.trim(),priceCLP,stock]);
+    return {id};
+  });
+}
+
+async function visibility(db, body) {
+  if(typeof body?.id!=='string' || typeof body.active!=='boolean')
+    throw new HttpError(400,'VALIDATION_ERROR','Datos inválidos.');
+  const result=await db.query('UPDATE Producto SET activo=$1 WHERE slug=$2',[body.active,body.id]);
+  if(!result.rowCount) throw new HttpError(404,'NOT_FOUND','Producto no encontrado.');
+  return {active:body.active};
+}
+
+module.exports = { createProduct, visibility, readFrontendCatalog, seedCatalog, listProducts, adminListProducts, lowStock, updateVariant, INT_MAX };

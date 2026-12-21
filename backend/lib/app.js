@@ -120,6 +120,14 @@ function createApp(config, existingPool) {
     requireAdmin(req);
     sendJson(res, 200, await orders.updateOrder(db, idParam(params.id), await readJson(req)));
   });
+  route('POST', '/api/admin/products', async ({req,res})=>{
+    requireAdmin(req);
+    sendJson(res,201,await catalog.createProduct(db,await readJson(req)));
+  });
+  route('PATCH', '/api/admin/visibility', async ({req,res})=>{
+    requireAdmin(req);
+    sendJson(res,200,await catalog.visibility(db,await readJson(req)));
+  });
   route('GET', '/api/admin/products', async ({ req, res }) => {
     requireAdmin(req);
     sendJson(res, 200, { products: await catalog.adminListProducts(db) });

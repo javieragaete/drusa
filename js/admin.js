@@ -1,6 +1,6 @@
 // Acceso real: el servidor valida correo y contraseña (POST /api/admin/login) y los pedidos vienen de la base de datos.
-// El catálogo editable de este panel (precios, aromas, visibilidad) sigue guardándose solo en este navegador.
-const CK = 'drusa-catalog-v2', SK = 'drusa-admin-session';
+const SK='drusa-admin-session';
+
 const API = String(window.DRUSA_API_BASE || '').replace(/\/$/, '');
 const STATUS = ['Recibido','Preparando','Despachado','Entregado','Cancelado'];
 const $ = s => document.querySelector(s);
@@ -11,7 +11,14 @@ let orders = [], ordersTotal = 0, ordersError = '';
 const getOrders = () => orders;
 let timer, tab = 'resumen';
 const flash = m => { const t = $('#toast'); t.textContent = m; t.classList.add('visible'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('visible'), 1800); };
-const saveCat = () => { try { localStorage.setItem(CK, JSON.stringify(PRODUCTS)); flash('Guardado en este navegador'); } catch { flash('No se pudo guardar'); } };
+let inventory=null, catalogError=false;
+async function loadCatalog(){
+ const r=await api('/api/admin/products');
+ catalogError=r.status!==200 || !Array.isArray(r.data?.products);
+ inventory=catalogError?null:r.data.products;
+ $('#export').disabled=!inventory;
+ if(tab==='productos')render();
+}
 
 function session() { try { const s = JSON.parse(sessionStorage.getItem(SK) || 'null'); if (s && typeof s.token === 'string' && Date.parse(s.expiresAt) > Date.now()) return s; } catch {} return null; }
 async function api(path, { method = 'GET', body } = {}) {
@@ -29,7 +36,7 @@ async function loadOrders() {
  if (r.status === 200) { orders = r.data.orders || []; ordersTotal = r.data.total || orders.length; }
  else ordersError = r.status === 0 ? 'No pudimos conectar con el servidor.' : 'No se pudieron cargar los pedidos.';
 }
-function gate() { const ok = Boolean(session()); $('#login').hidden = ok; $('#panel').hidden = !ok; if (ok) { render(); refresh(); } }
+function gate() { const ok = Boolean(session()); $('#login').hidden = ok; $('#panel').hidden = !ok; if (ok) { render(); refresh(); loadCatalog(); } }
 $('#login-form').addEventListener('submit', async e => {
  e.preventDefault();
  const btn = e.currentTarget.querySelector('[type="submit"]'), err = $('#login-error');
@@ -41,12 +48,18 @@ $('#login-form').addEventListener('submit', async e => {
  err.hidden = false;
 });
 $('#logout').addEventListener('click', () => { try { sessionStorage.removeItem(SK); } catch {} location.reload(); });
-$('#export').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(PRODUCTS, null, 1)], {type:'application/json'})); a.download = 'catalogo-drusa.json'; a.click(); URL.revokeObjectURL(a.href); });
-$('#reset').addEventListener('click', () => { if (confirm('¿Volver al catálogo original? Se pierden los cambios hechos aquí.')) { localStorage.removeItem(CK); location.reload(); } });
+$('#export').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(inventory, null, 1)], {type:'application/json'})); a.download = 'catalogo-drusa.json'; a.click(); URL.revokeObjectURL(a.href); });
+$('#export').disabled=true;
+function fields(p){
+ return p.variants.map(v=>`<form class="variant" data-id="${v.id}">
+ <strong>${esc(v.aroma)} · ${esc(v.size)}</strong>
+ <label>Precio ($)<input name="priceCLP" type="number" min="1" max="10000000" required value="${v.priceCLP}"></label>
+ <label>Stock<input name="stock" type="number" min="0" max="1000000" required value="${v.stock}"></label>
+ <label>Alerta de stock<input name="criticalStock" type="number" min="0" max="1000000" required value="${v.criticalStock}"></label>
+ <label><input name="active" type="checkbox" ${v.active?'checked':''}> Activa</label>
+ <button class="primary">Guardar</button></form>`).join('');
+}
 
-function fields(p){ return `<div class="a-grid"><div><h4>Formatos y precios (CLP)</h4>${p.sizes.map((z,i) => `<label class="row">${esc(z.label)}<input type="number" min="0" step="1" required data-f="price" data-i="${i}" value="${z.price}"></label>`).join('')}</div>
- <div><h4>Aromas (marca los disponibles y edita su descripción)</h4>${p.aromas.map((a,i) => `<div class="aroma-row"><label class="switch"><input type="checkbox" data-f="avail" data-i="${i}" ${a.available !== false ? 'checked' : ''}> <b>${esc(a.name)}</b></label><input type="text" data-f="desc" data-i="${i}" value="${esc(a.desc)}" aria-label="Descripción de ${esc(a.name)}"><button class="mini danger" data-act="del-aroma" data-i="${i}">Quitar</button></div>`).join('')}
- <div class="add-aroma"><input type="text" placeholder="Nombre del nuevo aroma" data-new aria-label="Nuevo aroma de ${esc(p.name)}"><button class="mini" data-act="add-aroma">Agregar aroma</button></div></div></div>`; }
 let request=0;
 async function refresh(){
  const n=++request;
@@ -93,11 +106,12 @@ function search(label,options){
  return `<div class="search"><input type="search" id="query" aria-label="${label}" placeholder="${label}"><select id="filter" aria-label="Filtrar resultados">${options.map((o,i)=>`<option value="${i?esc(o):''}">${esc(o)}</option>`).join('')}</select></div><p id="results" role="status"></p>`;
 }
 function catalog(){
- return heading('Productos','<button class="primary" id="add-product">+ Agregar producto</button>')+`<p class="info">Los cambios se guardan solo en este navegador. No se publican en la tienda de tus clientes.</p>
- ${search('Buscar producto o aroma',['Todas las categorías',...new Set(PRODUCTS.map(p=>p.category))])}
- ${PRODUCTS.map(p=>`<details class="item" data-p="${esc(p.id)}" data-group="${esc(p.category)}">
- <summary><img loading="lazy" alt="" src="${esc(p.image)}"><b>${esc(p.name)}</b><span class="visibility">${p.visible===false?'Oculto':'Visible'}</span></summary>
- <label><input type="checkbox" data-f="visible" ${p.visible===false?'':'checked'}> Mostrar en mi vista local</label>
+ if(!inventory)return catalogError?'<p>No pudimos cargar el catálogo.</p><button id="retry">Reintentar</button>':'Cargando productos…';
+ return heading('Productos','<button class="primary" id="add-product">+ Agregar producto</button>')+`<p class="info">Guarda cada variante para actualizar la tienda. Con stock cero se muestra agotada. Las variantes inactivas se ocultan.</p>
+ ${search('Buscar producto o aroma',['Todas las categorías',...new Set(inventory.map(p=>p.category))])}
+ ${inventory.map(p=>`<details class="item" data-p="${esc(p.id)}" data-group="${esc(p.category)}">
+ <summary><img loading="lazy" alt="" src="${esc(p.image)}"><b>${esc(p.name)}</b><span class="visibility">${p.active===false?'Oculto':'Visible'}</span></summary>
+ <label><input type="checkbox" data-f="visible" ${p.active===false?'':'checked'}> Mostrar en la tienda</label>
  ${fields(p)}</details>`).join('')}`;
 }
 function order(o){
@@ -136,25 +150,43 @@ async function updateOrder(t){
  flash('Estado actualizado');
 }
 
-$('#view').addEventListener('change', e => {
- const t = e.target, f = t.dataset.f; if (!f) return;
- if (f === "status") return updateOrder(t);
- const p = PRODUCTS.find(x => x.id === t.closest('[data-p]').dataset.p), i = Number(t.dataset.i);
- if (f === 'price' && !t.reportValidity()) { t.value=p.sizes[i].price; return; }
- if (f === 'visible') p.visible = t.checked;
- else if (f === 'price') p.sizes[i].price = Math.max(0, Math.round(Number(t.value) || 0));
- else if (f === 'avail') p.aromas[i].available = t.checked;
- else if (f === 'desc') p.aromas[i].desc = t.value.trim();
- saveCat();
- const label=t.closest("details").querySelector(".visibility"); label.textContent=p.visible===false?"Oculto":"Visible";
+$('#view').addEventListener('click',e=>{if(e.target.id==='retry')loadCatalog()});
+$('#view').addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.dataset.f==='status')return updateOrder(t);
+ if(t.dataset.f!=='visible')return;
+ const section=t.closest('details'),p=inventory.find(x=>x.id===section.dataset.p);
+ t.disabled=true;
+ const r=await api('/api/admin/visibility',{method:'PATCH',body:{id:p.id,active:t.checked}});
+ t.disabled=false;
+ if(r.status!==200){t.checked=p.active;return flash('No se pudo guardar la visibilidad')}
+ p.active=t.checked;
+ section.querySelector('.visibility').textContent=p.active?'Visible':'Oculto';
+ flash('Visibilidad actualizada');
 });
-$('#view').addEventListener('click', e => {
- const b = e.target.closest('[data-act]'); if (!b) return;
- const a = b.dataset.act;
-  const sec = b.closest('[data-p]'), p = PRODUCTS.find(x => x.id === sec.dataset.p);
- if (a === 'add-aroma') { const n = sec.querySelector('[data-new]').value.trim(); if (!n) { flash('Escribe el nombre del aroma'); return; } p.aromas.push({name:n, desc:'', available:true}); saveCat(); sec.querySelector(".a-grid").outerHTML=fields(p); sec.querySelector("[data-new]").focus(); }
- if (a === 'del-aroma') { if (p.aromas.length < 2) { flash('Cada producto necesita al menos un aroma'); return; } if(!confirm("¿Quitar este aroma del producto?")) return; p.aromas.splice(Number(b.dataset.i), 1); saveCat(); sec.querySelector(".a-grid").outerHTML=fields(p); sec.querySelector("[data-new]").focus(); }
+$('#view').addEventListener('submit',async e=>{
+ const f=e.target;
+ if(!f.matches('.variant'))return;
+ e.preventDefault();
+ const v=inventory.flatMap(p=>p.variants).find(v=>String(v.id)===f.dataset.id);
+ const body={};
+ for(const input of f.querySelectorAll('input')){
+  const value=input.type==='checkbox'?input.checked:input.valueAsNumber;
+  if(value!==v[input.name])body[input.name]=value;
+ }
+ if(!Object.keys(body).length)return flash('Sin cambios');
+ for(const el of f.elements)el.disabled=true;
+ const r=await api('/api/admin/variants/'+v.id,{method:'PATCH',body});
+ for(const el of f.elements)el.disabled=false;
+ if(r.status!==200)return flash('No se pudo guardar la variante');
+ Object.assign(v,r.data);
+ for(const input of f.querySelectorAll('input')){
+  if(input.type==='checkbox')input.checked=v.active;
+  else input.value=v[input.name];
+ }
+ flash('Variante guardada');
 });
+
 gate();
 
 const creator=document.createElement('dialog');
@@ -162,20 +194,21 @@ creator.id='creator';
 creator.setAttribute('aria-labelledby','create-title');
 creator.innerHTML=`<form id="new-product">
  <div class="bar"><h2 id="create-title">Agregar producto</h2><button type="button" id="dismiss" aria-label="Cerrar">✕</button></div>
- <p class="info">Solo se guardará en este navegador. No se publicará en la tienda.</p>
+ <p class="info">El producto aparecerá en la tienda al guardarlo.</p>
  <div class="create-grid">
  <div class="preview">
  <div class="photo-box"><span>Vista previa</span><img hidden alt="Foto del producto"></div>
  <b id="preview-name">Nombre del producto</b><span id="preview-price">Precio en pesos</span>
- <label>Foto del producto<input required type="file" accept="image/jpeg,image/png,image/webp" id="photo"></label>
- <small>JPG, PNG o WebP · Máximo 10 MB</small>
+ <label>Enlace de la foto<input required type="url" pattern="https://.+" maxlength="255" placeholder="https://…" id="photo"></label>
+
  </div>
  <div class="inputs">
  <label>Nombre<input required maxlength="100" id="product-name" placeholder="Ej. Vela de lavanda"></label>
  <label>Categoría<select id="category" required><option value="">Elige una categoría</option>${[...new Set(PRODUCTS.map(p=>p.category))].map(c=>`<option>${esc(c)}</option>`).join('')}</select></label>
- <div class="pair"><label>Precio (CLP)<input required type="number" min="1" max="999999999" step="1" id="price" placeholder="12990"></label>
+ <div class="pair"><label>Precio (CLP)<input required type="number" min="1" max="10000000" step="1" id="price" placeholder="12990"></label>
  <label>Formato<input required maxlength="40" id="format" placeholder="Ej. 200 g o Unidad"></label></div>
  <label>Aroma (opcional)<input id="scent" maxlength="70" placeholder="Ej. Lavanda"></label>
+ <label>Stock inicial<input required type="number" min="0" max="1000000" value="0" id="initial-stock"></label>
  <label>Descripción (opcional)<textarea id="description" rows="3" maxlength="800" placeholder="¿Qué lo hace especial?"></textarea></label>
  </div></div>
  <p role="alert" id="create-error" class="err"></p>
@@ -183,56 +216,41 @@ creator.innerHTML=`<form id="new-product">
  </form>`;
 document.body.append(creator);
 const form=$('#new-product'), photo=$('#photo'), preview=$('.photo-box img');
-let photoVersion=0, picture='';
+
 function updatePreview(){
  $('#preview-name').textContent=$('#product-name').value.trim()||'Nombre del producto';
  $('#preview-price').textContent=$('#price').value?money($('#price').value):'Precio en pesos';
 }
 $('#view').addEventListener('click',e=>{
  if(!e.target.closest('#add-product'))return;
- form.reset();updatePreview();picture='';photoVersion++;
+ form.reset();updatePreview();
  preview.hidden=true;preview.removeAttribute('src');
  $('#create-error').textContent='';$('#create-save').disabled=false;
  creator.showModal();creator.scrollTop=0;
 });
 $('#cancel').onclick=$('#dismiss').onclick=()=>creator.close();
 form.addEventListener('input',updatePreview);
-photo.onchange=async()=>{
- const version=++photoVersion,file=photo.files[0];
- picture='';preview.hidden=true;$('#create-error').textContent='';
- $('#create-save').disabled=!!file;
- if(!file)return;
- try{
-  if(file.size>10*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error();
-  const bitmap=await createImageBitmap(file);
-  if(version!==photoVersion){bitmap.close();return}
-  const canvas=document.createElement('canvas'),scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));
-  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  picture=canvas.toDataURL('image/webp',.8);
-  preview.src=picture;preview.hidden=false;
- }catch{
-  if(version!==photoVersion)return;
-  photo.value='';$('#create-error').textContent='Elige una foto JPG, PNG o WebP de hasta 10 MB.';
-  photo.focus();
- }finally{if(version===photoVersion)$('#create-save').disabled=false}
+photo.oninput=()=>{
+ preview.hidden=!photo.validity.valid;
+ if(!preview.hidden)preview.src=photo.value;
 };
-form.onsubmit=e=>{
+form.onsubmit=async e=>{
  e.preventDefault();
- if(!picture)return;
+
  const name=$('#product-name').value.trim(),label=$('#format').value.trim();
  const error=$('#create-error');
  if(!name||!label){error.textContent='Completa el nombre y el formato.';return}
- if(PRODUCTS.some(p=>p.name.toLowerCase()===name.toLowerCase())){
+ if(inventory.some(p=>p.name.toLowerCase()===name.toLowerCase())){
   error.textContent='Ya existe un producto con ese nombre. Usa otro nombre o edita el existente.';return;
  }
- const product={id:'local-'+crypto.randomUUID(),name,category:$('#category').value,image:picture,alt:name,
- tagline:$('#scent').value.trim(),description:$('#description').value.trim(),usage:[],visible:true,
- sizes:[{label,price:Number($('#price').value)}],aromas:[{name:$('#scent').value.trim()||'Original',desc:'',available:true}]};
- try{localStorage.setItem(CK,JSON.stringify([product,...PRODUCTS]))}
- catch{error.textContent='No se pudo guardar. Comprueba el espacio del navegador o prueba con una foto más pequeña.';return}
- PRODUCTS.unshift(product);creator.close();go('productos');
- $('.item summary').focus();flash('Producto agregado en este navegador');
+ const body={name,category:$('#category').value,image:photo.value,description:$('#description').value.trim(),
+  size:label,priceCLP:Number($('#price').value),stock:Number($('#initial-stock').value),aroma:$('#scent').value.trim()||'Original'};
+ $('#create-save').disabled=true;
+ const r=await api('/api/admin/products',{method:'POST',body});
+ $('#create-save').disabled=false;
+ if(r.status!==201){error.textContent=r.data?.error?.message||'No se pudo guardar el producto.';return}
+ creator.close();await loadCatalog();go('productos');flash('Producto agregado');
+
 };
 
 const chileDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'});

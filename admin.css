@@ -148,3 +148,5 @@ summary img{width:42px;height:42px}
 .login-photo{grid-row:1;height:clamp(92px,17vh,152px)}
 .access h1{font-size:30px}
 }
+
+.variant{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:16px 0;border-top:1px solid #dedbe9}.variant strong{flex:1 0 140px}.variant input[type=number]{display:block;width:115px;padding:9px;border:1px solid #c2bdd4;border-radius:8px}.variant label{font-size:14px}

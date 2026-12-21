@@ -16,27 +16,57 @@ function setDetailImage(src) {
  image.classList.toggle('skeleton', !image.complete);
 }
 
+async function startStore(){
 const $ = s => document.querySelector(s);
+try {
+ const response = await fetch('/api/products',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if (!response.ok) throw Error();
+ const {products} = await response.json();
+ const catalog = products.map(product=>{
+  const base=PRODUCTS.find(p=>p.id===product.id);
+  const variants=product.variants;
+  const aromas=[...new Set(variants.map(v=>v.aroma))].map(name=>({
+   ...base?.aromas.find(a=>a.name===name), name,
+   available:variants.some(v=>v.aroma===name && v.stock>0)
+  }));
+  const sizes=[...new Set(variants.map(v=>v.size))].map(label=>({
+   ...base?.sizes.find(s=>s.label===label),label
+  }));
+  return {usage:[],tagline:'',alt:product.name,...base,...product,image:product.imageUrl||base?.image,aromas,sizes};
+ });
+ PRODUCTS.splice(0,PRODUCTS.length,...catalog);
+} catch {
+ for(const el of document.querySelectorAll('#products,#cat-grid,#featured-track'))
+  el.textContent='No pudimos cargar el catálogo. Vuelve a cargar la página para intentarlo de nuevo.';
+ return;
+}
 const money = v => new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(v);
 const normalize = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const find = id => PRODUCTS.find(p => p.id === id);
 const shown = () => PRODUCTS.filter(p => p.visible !== false);
-const line = i => find(i.id).sizes[i.size].price * i.qty;
+const variant = i => find(i.id)?.variants.find(v=>v.aroma===i.aroma && v.size===find(i.id).sizes[i.size]?.label);
+const limit = i => Math.min(99,variant(i)?.stock||0);
+const line = i => variant(i).priceCLP * i.qty;
 let category = 'Todos', formatFilter = 'Todos', minPriceFilter = 0, maxPriceFilter = 0, pendingMinPrice = 0, pendingMaxPrice = 0, cart = [], toastTimer;
 const sel = Object.fromEntries(PRODUCTS.map(p => [p.id, {aroma:Math.max(0, p.aromas.findIndex(a => a.available !== false)), size:0}]));
 const toast = m => { $('#toast').textContent = m; $('#toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 2500); };
 
 try {
- const saved = JSON.parse(localStorage.getItem('drusa-cart-v2') || '[]');
- if (Array.isArray(saved)) cart = saved.filter(i => { const p = find(i.id); return p && p.aromas.some(a => a.name === i.aroma && a.available!==false) && Number.isInteger(i.size) && p.sizes[i.size] && Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 99; }).map(({id,aroma,size,qty}) => ({id,aroma,size,qty}));
+ const saved = JSON.parse(localStorage.getItem('drusa-cart-v3') || '[]');
+ if(Array.isArray(saved)) for(const i of saved){
+  if(!i || !Number.isInteger(i.qty) || i.qty<1) continue;
+  const p=find(i.id), v=p?.variants.find(v=>v.id===i.variantId);
+  if(!v || !v.stock || cart.some(row=>row.variantId===v.id)) continue;
+  cart.push({id:p.id,variantId:v.id,aroma:v.aroma,size:p.sizes.findIndex(s=>s.label===v.size),qty:Math.min(99,i.qty,v.stock)});
+ }
 } catch { /* el catálogo funciona sin almacenamiento */ }
 
 const categories = ['Todos', ...new Set(shown().map(p => p.category))];
 if ($('.filters')) $('.filters').innerHTML = categories.map((c,i) => `<button class="filter ${i===0?'active':''}" aria-pressed="${i===0}" data-category="${esc(c)}">${esc(c)}</button>`).join('');
 const formats = ['Todos', ...new Set(shown().flatMap(p => p.sizes.map(size => size.label)).filter(Boolean))];
 if ($('#format-filter')) $('#format-filter').innerHTML = formats.map(format => `<option value="${esc(format)}">${format === 'Todos' ? 'Todos los formatos' : esc(format)}</option>`).join('');
-const allPrices = shown().flatMap(p => p.sizes.map(size => size.price));
+const allPrices = shown().flatMap(p => p.variants.map(v => v.priceCLP)); if(!allPrices.length) allPrices.push(0);
 const minPrice = Math.min(...allPrices);
 const maxPrice = Math.max(...allPrices);
 minPriceFilter = pendingMinPrice = minPrice;
@@ -116,7 +146,7 @@ $('#clear-filters')?.addEventListener('click', () => {
 });
 const categoryGrid = $('#cat-grid');
 if (categoryGrid) {
- categoryGrid.innerHTML = categories.slice(1).map(c => { const p = shown().find(x => x.category === c); return `<button class="cat" data-cat="${esc(c)}"><img class="skeleton" src="${p.image}" alt=""><b>${esc(c)}</b><span>Ver categoría</span></button>`; }).join('');
+ categoryGrid.innerHTML = categories.slice(1).map(c => { const p = shown().find(x => x.category === c); return `<button class="cat" data-cat="${esc(c)}"><img class="skeleton" src="${esc(p.image)}" alt=""><b>${esc(c)}</b><span>Ver categoría</span></button>`; }).join('');
  categoryGrid.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; if (!$('#tienda')) {
   location.href = 'tienda.html?categoria=' + encodeURIComponent(b.dataset.cat) + '#tienda';
   return;
@@ -130,7 +160,7 @@ function photo(p, aroma, size) {
 function renderProducts() {
  const q = normalize($('#search').value.trim());
  const list = shown().filter(p => {
-  const matchesPrice = p.sizes.some(size => size.price >= minPriceFilter && size.price <= maxPriceFilter);
+  const matchesPrice = p.variants.some(v => (formatFilter==='Todos'||v.size===formatFilter) && v.priceCLP >= minPriceFilter && v.priceCLP <= maxPriceFilter);
   return (category === 'Todos' || p.category === category)
    && (formatFilter === 'Todos' || p.sizes.some(size => size.label === formatFilter))
    && matchesPrice
@@ -139,7 +169,7 @@ function renderProducts() {
  $('#result-count').textContent = `${list.length} ${list.length === 1 ? 'producto' : 'productos'}`;
  $('#empty').hidden = list.length > 0;
  $('#products').innerHTML = list.map(p => {
-  const prices = p.sizes.map(z=>z.price);
+  const prices = p.variants.map(v=>v.priceCLP);
   const off = p.aromas.every(a=>a.available===false);
   const title = p.name.startsWith(p.category+' · ') ? p.name.slice(p.category.length+3) : p.name;
   return `<article class="product">
@@ -169,8 +199,10 @@ if (detail) {
   $('#detail-photo').alt=[p.name,aroma.name,size.label].join(' · ');
   content.querySelectorAll('[data-pic]').forEach(b=>b.setAttribute('aria-pressed',images[b.dataset.pic]===current));
   $('#detail-aroma').textContent=aroma.desc || '';
-  $('#detail-price').textContent=money(size.price);
-  const off=aroma.available===false;
+  const v=variant({id:p.id,aroma:aroma.name,size:s.size});
+  $('#detail-price').textContent=v?money(v.priceCLP):'';
+  $('#detail-qty').max=Math.min(99,v?.stock||0);
+  const off=!v?.stock;
   $('#detail-stock').textContent=off?'Agotado':'Disponible';
   $('#detail-add').disabled=off;
   $('#detail-add').textContent=off?'Agotado':'Agregar a la bolsa';
@@ -235,12 +267,12 @@ if (detail) {
   if(p.aromas[s.aroma].available===false) return;
   const qty=$('#detail-qty').valueAsNumber, aroma=p.aromas[s.aroma].name, size=s.size;
   const ex=cart.find(i=>i.id===p.id && i.aroma===aroma && i.size===size);
-  if((ex?.qty||0)+qty>99) {
-   $('#limit-msg').textContent='Máximo 99 unidades por variante. Ya tienes '+ex.qty+' en la bolsa.';
+  if(!Number.isInteger(qty)||qty<1||(ex?.qty||0)+qty>limit({id:p.id,aroma,size})) {
+   $('#limit-msg').textContent='La cantidad supera el stock disponible o el límite de 99 unidades.';
    return;
   }
   if(ex) ex.qty+=qty;
-  else cart.push({id:p.id,aroma,size,qty});
+  else cart.push({id:p.id,aroma,size,qty,variantId:variant({id:p.id,aroma,size}).id});
   save();
   detail.close();
   toast(`${qty} × ${p.name} en tu bolsa`);
@@ -251,7 +283,7 @@ if (detail) {
   if(e.target===detail && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) detail.close();
  });
 }
-function save() { try { localStorage.setItem('drusa-cart-v2', JSON.stringify(cart)); } catch {} renderCart(); }
+function save() { try { localStorage.setItem('drusa-cart-v3', JSON.stringify(cart)); } catch {} renderCart(); }
 function variantLabel(p,i) {
  return [p.aromas.length>1 ? i.aroma : '',p.sizes[i.size].label].filter(Boolean).join(' · ');
 }
@@ -263,9 +295,9 @@ function renderCart() {
   const p=find(i.id);
   const src=photo(p,p.aromas.find(a=>a.name===i.aroma),i.size);
   return `<article class="bag-row"><img src="${esc(src)}" alt="">
-   <div><h3>${esc(p.name)}</h3><small>${esc(variantLabel(p,i))} · ${money(p.sizes[i.size].price)} c/u</small>
+   <div><h3>${esc(p.name)}</h3><small>${esc(variantLabel(p,i))} · ${money(variant(i).priceCLP)} c/u</small>
     <div class="bag-controls"><div><button data-action="minus" data-index="${n}" aria-label="Restar una unidad de ${esc(p.name)}" ${i.qty===1?'disabled':''}>−</button>
-    <b>${i.qty}</b><button data-action="plus" data-index="${n}" aria-label="Sumar una unidad de ${esc(p.name)}" ${i.qty===99?'disabled':''}>+</button></div>
+    <b>${i.qty}</b><button data-action="plus" data-index="${n}" aria-label="Sumar una unidad de ${esc(p.name)}" ${i.qty>=limit(i)?'disabled':''}>+</button></div>
     <button data-action="remove" data-index="${n}">Quitar</button></div>
    </div><strong>${money(line(i))}</strong></article>`;
  });
@@ -283,7 +315,7 @@ $('#cart-items').addEventListener('click', e => {
  const b = e.target.closest('[data-action]'); if (!b) return;
  const n = Number(b.dataset.index), a = b.dataset.action;
  if (a === 'remove') cart.splice(n,1);
- else { cart[n].qty = Math.min(99, cart[n].qty + (a === 'plus' ? 1 : -1)); if (cart[n].qty <= 0) cart.splice(n,1); }
+ else { cart[n].qty = Math.min(limit(cart[n]), cart[n].qty + (a === 'plus' ? 1 : -1)); if (cart[n].qty <= 0) cart.splice(n,1); }
  save(); $('#order-done').hidden = true;
 });
 let currentStep=0;
@@ -321,7 +353,7 @@ $('#send-order').addEventListener('click', () => {
  if (!name || !contact) { toast('Completa tu nombre y un contacto'); return; }
  const id = 'D-' + Date.now().toString(36).toUpperCase();
  const order = {id, blue, date:new Date().toISOString(), name, contact, status:'Pendiente', total:cart.reduce((s,i) => s + line(i), 0),
-  items:cart.map(i => { const p = find(i.id); return {name:p.name, aroma:i.aroma, size:p.sizes[i.size].label, qty:i.qty, unit:p.sizes[i.size].price}; })};
+  items:cart.map(i => { const p = find(i.id); return {name:p.name, aroma:i.aroma, size:p.sizes[i.size].label, qty:i.qty, unit:variant(i).priceCLP}; })};
  try { const all = JSON.parse(localStorage.getItem('drusa-orders-v1') || '[]'); all.unshift(order); localStorage.setItem('drusa-orders-v1', JSON.stringify(all)); }
  catch { $('#bag-note').textContent='No pudimos guardar el pedido en este navegador.'; return; }
  $('#delivery').reset(); $('#point-map').hidden=true; $('#place-label').textContent='Calle, número y departamento'; cart = []; save();
@@ -350,7 +382,7 @@ if ($('#products')) {
 }
 const track = $('#featured-track');
 if (track) {
- const cards = categories.slice(1).map(c=>shown().find(p=>p.category===c && p.aromas.some(a=>a.available!==false))).filter(Boolean).map(p => `<a class="preview-card" href="tienda.html?categoria=${encodeURIComponent(p.category)}#tienda">
+ const cards = categories.slice(1).map(c=>shown().find(p=>p.category===c)).filter(Boolean).map(p => `<a class="preview-card" href="tienda.html?categoria=${encodeURIComponent(p.category)}#tienda">
   <img class="skeleton" src="${esc(p.image)}" alt="${esc(p.alt)}">
   <span class="preview-category">${esc(p.category)}</span><strong>${esc(p.name)}</strong>
  </a>`).join('');
@@ -359,3 +391,6 @@ if (track) {
 }
 renderCart();
 if (new URLSearchParams(location.search).get('abrir') === 'bolsa') $('#open-cart')?.click();
+
+}
+startStore();

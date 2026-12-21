@@ -15,6 +15,14 @@ function init() {
 }
 
 module.exports = async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api' || url.pathname === '/api/') {
+    const route = url.searchParams.get('__drusa_path');
+    if (route && /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(route)) {
+      url.searchParams.delete('__drusa_path');
+      req.url = '/api/' + route + url.search;
+    }
+  }
   const server = await init();
   server.emit('request', req, res);
 };

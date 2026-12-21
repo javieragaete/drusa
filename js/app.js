@@ -259,7 +259,7 @@ document.addEventListener('click', e => {
 });
 
 // Contacto y envío (se configuran en SITE, dentro de products.js)
-const wa = String(SITE.whatsapp || '').replace(/\D/g, '');
+const wa = String(SITE.whatsapp || '56956299098').replace(/\D/g, '');
 if (wa) { const w = $('#wa'); w.href = `https://wa.me/${wa}?text=${encodeURIComponent('Hola, vengo desde la página web de Drusa y quiero consultar por productos')}`; w.hidden = false; }
 if (SITE.shipping) { $('#envio p').textContent = SITE.shipping; $('#envio').hidden = false; }
 if ($('#products')) {
